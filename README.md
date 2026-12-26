@@ -1,27 +1,18 @@
 # ⚡ Anki Clipboard Agent (`anki_parser`)
 
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![Managed by uv](https://img.shields.io/badge/managed%20by-uv-261230?style=flat-square&logo=astral&logoColor=white)](https://astral.sh/uv)
 [![Anki](https://img.shields.io/badge/AnkiConnect-Integrated-007acc?style=flat-square)](https://apps.ankiweb.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 
-An autonomous, ultra-fast background clipboard daemon that instantly parses LLM-generated vocabulary cards and pushes them directly into your local **[Anki](https://apps.ankiweb.net/)** decks via [AnkiConnect](https://git.sr.ht/~foosoft/anki-connect).
+An autonomous background clipboard agent that parses LLM-generated vocabulary cards and adds them directly into your local **[Anki](https://apps.ankiweb.net/)** decks via [AnkiConnect](https://git.sr.ht/~foosoft/anki-connect).
 
-**Zero UI. Zero Manual File Imports. Zero Context-Switching.** Just hit `Ctrl+C` on your AI output, and your flashcards are in Anki.
+**No UI. No manual file imports. Just copy (`Ctrl+C`) and confirm.**
 
 ---
 
-## 🚀 Instant Run (Zero Installation, No `git clone`)
+## 🔄 How It Works
 
-You **do not need to clone this repository**, create virtual environments, or run `pip install`. 
-
-Thanks to **[`uv`](https://docs.astral.sh/uv/)**, you can run the agent straight from GitHub in a single command:
-
-```powershell
-uvx --from git+https://github.com/mokinprokin/Anki-Parser.git anki_parser
-```
-
-🔄 How the Workflow Looks
 ```markdown
 [ AI Output (ChatGPT / Claude / LM Studio) ]
                   │
@@ -29,33 +20,29 @@ uvx --from git+https://github.com/mokinprokin/Anki-Parser.git anki_parser
        [ OS System Clipboard ]
                   │
                   ▼ (Detected)
-    [ anki_parser Daemon (Background) ]
+    [ Anki Clipboard Agent (Background) ]
                   │
          ┌────────┴────────┐
          ▼                 ▼
-[ In-Memory Cache ]   [ AnkiConnect API ]
-(Skip Duplicates)      (Push to Target Deck)
+[ Duplicate Cache ]   [ Deck Check & Match ]
+(Skip Existing)       (Refresh + Suggest Typo Fix)
                   │
                   ▼
- [ Windows 11 Native Toast Notification 🔔 ]
+ [ Native Windows Toast Confirmation (Add / Dismiss) ]
 ```
 
-1.  You ask an AI to generate vocabulary using our strict delimiter format.
-2.  You select the output and press Ctrl + C.
-3.  The background daemon scans the clipboard, filters out non-card text in
-    microseconds, checks for duplicates, and creates notes in Anki.
-4.  A native Windows toast notification with sound confirms:
-    "Saved: 3 | Duplicates skipped: 1".
-5.  The clipboard is automatically cleared.
+1. Ask an AI to generate cards using the delimiter format below.
+2. Copy the output with `Ctrl+C`.
+3. The agent splits cards by their `===DECK: ...===` headers, skips duplicates, and validates each deck that has new cards.
+4. If a deck name doesn't match an existing Anki deck, it refreshes the deck list and asks whether to use the closest match (`Yes` / `No`).
+5. Confirm once (`Add` / `Dismiss`) to import all accepted cards into their respective decks, and the clipboard is cleared automatically.
 
-
+---
 
 ## 🧠 LLM System Prompt Protocol
 
-Give this prompt to ChatGPT, Claude, LM Studio, or local models:
+Format generated cards using these delimiters:
 
-### Formatting Protocol for Automated Anki Parsing
-Whenever you generate vocabulary cards, format them STRICTLY using these delimiters:
 ```markdown
 ===DECK: [Deck Name if specified, e.g. English]===
 ===FRONT===
@@ -64,40 +51,55 @@ Whenever you generate vocabulary cards, format them STRICTLY using these delimit
 [Target word/phrase accompanied by phonetic transcription or translation]
 ===END===
 ```
-📖 Full System Prompt: You can find the complete, battle-tested agent prompt with
-multi-scenario rules (single words, phrases, synonym clusters) and few-shot
-examples in [`instruction.md`](instruction.md).
 
+📖 Full prompt rules and examples live in [`instruction.md`](instruction.md).
 
-🛠️ Features
+---
 
-  - ⚡ Zero-Clone Execution: Run anywhere with uvx --from git+....
-  - 🛡️ Built-in Deduplication Cache: On startup, the agent warms up an in-memory
-    cache of all existing card backings across all decks. It will never create
-    duplicate cards.
-  - 🧹 Clean Text Pipeline: Strips Angular attributes, CSS bloat, and raw HTML
-    tags before storage.
-  - 🔔 Native Windows Toasts & Audio: Uses win11toast via WinRT with fallback
-    sound cues and custom icons.
-  - 🗂️ Dynamic Deck Routing: Automatically targets decks specified in ===DECK:
-    ...=== (falls back to .env default).
-  - 🔕 Silent Background Mode: Can be registered to run invisibly on Windows boot
-    via pythonw.exe and startup scripts.
+## 🛠️ Features
 
-📋 Prerequisites
+- **Multi-Deck Batches:** Supports multiple `===DECK: ...===` sections inside a single copied message, keeping each group of cards routed to its own deck in order.
+- **Smart Deck Validation & Suggestions:** Checks deck names strictly against Anki (case-sensitive). If a deck isn't found, it automatically re-checks the latest deck list from Anki in case you just created it, then suggests the closest matching deck with a `Yes` / `No` prompt.
+- **Partial Batch Control:** If you reject a suggested deck (`No`), only the cards for that deck are skipped — valid and accepted decks are still imported.
+- **Built-in Duplicate Protection:** Tracks existing card backs in memory and skips duplicates automatically (and skips deck checks for sections containing only duplicates).
+- **One-Time Import Confirmation:** After resolving any unknown decks, asks to confirm the import once (`Add` / `Dismiss`) and commits all remaining decks without repeated prompts.
+- **Safe Startup Without Anki:** If Windows starts before Anki is opened, the agent shows a single notification and waits quietly in standby instead of crashing.
+- **Background Diagnostics:** Logs events and any unexpected errors to `%LOCALAPPDATA%\AnkiParser\worker.log`, even when running silently with no console window.
+- **Clean Text Pipeline:** Strips HTML tags and extra whitespace before saving and caching cards.
+- **Native Windows Toasts & Audio:** Uses Windows 11 toast notifications with sound cues and confirmation buttons.
 
-1.  Anki Desktop: Must be running on your machine.
-2.  AnkiConnect Plugin:
-      - Open Anki \rightarrow Tools \rightarrow Add-ons \rightarrow Get
-        Add-ons...
-      - Enter code: 2055492159
-      - Restart Anki (runs on http://127.0.0.1:8765).
-3.  uv: The fast Python package manager.
+---
 
-⚙️ Local Development (Optional)
+## 🪟 Windows Installer (Recommended)
 
-If you prefer to clone and customize the code locally:
+A standalone installer (`dist\AnkiAgentSetup.exe`) is included so you can install the agent without installing Python or `uv`:
 
+1. Run `dist\AnkiAgentSetup.exe`.
+2. Choose the installation folder (defaults to `%LOCALAPPDATA%\Programs\Anki Agent`, no administrator rights required).
+3. Tick **Allow Anki Agent to start automatically with Windows** if you want it added to Windows Startup.
+4. Click **Install**. You can remove it anytime from **Windows Settings → Apps**.
+
+To rebuild the installer from source (with `pyinstaller` installed in `.venv`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+---
+
+## 📋 Prerequisites
+
+1. **Anki Desktop** (running when you import cards).
+2. **AnkiConnect Add-on:**
+   - Open Anki → Tools → Add-ons → Get Add-ons...
+   - Enter code: `2055492159`
+   - Restart Anki (runs on `http://127.0.0.1:8765`).
+
+---
+
+## ⚙️ Local Development & CLI Setup (Optional)
+
+```powershell
 # 1. Clone repository
 git clone https://github.com/mokinprokin/AnkiParser.git
 cd AnkiParser
@@ -105,27 +107,23 @@ cd AnkiParser
 # 2. Sync dependencies
 uv sync
 
-# 3. Run agent locally
+# 3. Run the background agent or register legacy Startup script
+uv run python -m anki_parser.worker
 uv run anki_parser
-
-Environment Configuration (.env)
-
-You can override defaults by placing a .env file in the root directory:
 ```
+
+### Environment Configuration (`.env`)
+
+You can override defaults with a `.env` file placed next to `AnkiClipboardAgent.exe`, in `%LOCALAPPDATA%\AnkiParser\.env`, or in `src\anki_parser\core\.env`:
+
+```env
 ANKI_CONNECT_URL=http://127.0.0.1:8765
-DEFAULT_DECK=English
+DEFAULT_DECK=Default
 REQUEST_TIMEOUT=5
 ```
-🪟 Windows Silent Autostart Setup
 
-To make the agent start automatically on Windows boot without opening a terminal
-window:
+---
 
-1.  Run the installer:
-    uv run anki_parser_install
-2.  This creates a silent VBS launcher inside %APPDATA%\Microsoft\Windows\Start
-    Menu\Programs\Startup pointing to your virtual environment's pythonw.exe.
-
-📄 License
+## 📄 License
 
 Distributed under the MIT License.
