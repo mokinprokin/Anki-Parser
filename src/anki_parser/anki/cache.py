@@ -12,13 +12,17 @@ class CacheService:
         self.cached_backs: set[str] = set()
         self._is_initialized: bool = False
 
+    @property
+    def is_initialized(self) -> bool:
+        return self._is_initialized
+
     @staticmethod
     def _normalize(text: str) -> str:
         return re.sub(r"\s+", " ", text).strip().lower()
 
-    async def warm_up(self) -> None:
-        decks = await self.service.get_deck_names()
-        tasks = [self.service.get_deck_notes(deck) for deck in decks]
+    async def warm_up(self, decks: list[str] | None = None) -> list[str]:
+        target_decks = decks if decks is not None else await self.service.get_deck_names()
+        tasks = [self.service.get_deck_notes(deck) for deck in target_decks]
         notes_per_deck: list[list[AnkiNote]] = await asyncio.gather(*tasks)
 
         self.cached_backs.clear()
@@ -29,6 +33,7 @@ class CacheService:
                 if back_value:
                     self.cached_backs.add(self._normalize(back_value))
         self._is_initialized = True
+        return target_decks
 
     async def exists(self, back: str) -> bool:
         if not self._is_initialized:

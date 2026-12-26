@@ -1,3 +1,5 @@
+import os
+import sys
 from pathlib import Path
 
 from pydantic import Field
@@ -9,12 +11,18 @@ BASE_DIR = Path(__file__).parent
 
 
 def resolve_env_file() -> Path | None:
-    env_file = BASE_DIR / ".env"
+    candidates: list[Path] = []
+    if getattr(sys, "frozen", False):
+        candidates.append(Path(sys.executable).parent / ".env")
+        appdata_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "AnkiParser"
+        candidates.append(appdata_dir / ".env")
+
+    candidates.append(BASE_DIR / ".env")
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+
     example_file = BASE_DIR / ".env.example"
-
-    if env_file.exists():
-        return env_file
-
     if example_file.exists():
         logger.warning(
             "\n"
