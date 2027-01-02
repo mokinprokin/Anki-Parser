@@ -1,4 +1,3 @@
-import os
 import sys
 from pathlib import Path
 
@@ -6,6 +5,7 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .logger import logger
+from .paths import get_app_data_dir
 
 BASE_DIR = Path(__file__).parent
 
@@ -14,8 +14,7 @@ def resolve_env_file() -> Path | None:
     candidates: list[Path] = []
     if getattr(sys, "frozen", False):
         candidates.append(Path(sys.executable).parent / ".env")
-        appdata_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "AnkiParser"
-        candidates.append(appdata_dir / ".env")
+        candidates.append(get_app_data_dir() / ".env")
 
     candidates.append(BASE_DIR / ".env")
     for candidate in candidates:

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import html
 import re
-import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -10,6 +9,7 @@ from typing import TYPE_CHECKING
 from anki_parser.core.exceptions import AnkiAPIError, AnkiConnectionError
 
 from .logger import logger
+from .paths import resolve_asset_path
 from .toast import notifier
 
 if TYPE_CHECKING:
@@ -17,13 +17,6 @@ if TYPE_CHECKING:
     from anki_parser.anki.decks import DeckService
 
     from .http_client import HttpClient
-
-
-def resolve_asset_path(filename: str) -> Path:
-    """Resolve asset paths cleanly both in source mode and PyInstaller frozen builds."""
-    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-        return Path(sys._MEIPASS) / "assets" / filename
-    return Path(__file__).resolve().parent.parent.parent.parent / "assets" / filename
 
 
 icon_path = resolve_asset_path("toast_img.jpg")
