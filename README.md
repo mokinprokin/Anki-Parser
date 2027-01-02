@@ -64,9 +64,9 @@ Format generated cards using these delimiters:
 - **Built-in Duplicate Protection:** Tracks existing card backs in memory and skips duplicates automatically (and skips deck checks for sections containing only duplicates).
 - **One-Time Import Confirmation:** After resolving any unknown decks, asks to confirm the import once (`Add` / `Dismiss`) and commits all remaining decks without repeated prompts.
 - **Safe Startup Without Anki:** If Windows starts before Anki is opened, the agent shows a single notification and waits quietly in standby instead of crashing.
-- **Background Diagnostics:** Logs events and any unexpected errors to `%LOCALAPPDATA%\AnkiParser\worker.log`, even when running silently with no console window.
+- **Background Diagnostics:** Logs events and any unexpected errors to `%LOCALAPPDATA%\AnkiParser\worker.log` (Windows) or `~/Library/Logs/AnkiParser/worker.log` (macOS), even when running silently with no console window.
 - **Clean Text Pipeline:** Strips HTML tags and extra whitespace before saving and caching cards.
-- **Native Windows Toasts & Audio:** Uses Windows 11 toast notifications with sound cues and confirmation buttons.
+- **Native Notifications:** Uses Windows 11 toast notifications on Windows and native notifications/dialogs (`osascript`) on macOS.
 
 ---
 
@@ -84,6 +84,30 @@ To rebuild the installer from source (with `pyinstaller` installed in `.venv`):
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
+
+---
+
+## 🍎 macOS App (`.dmg`)
+
+`AnkiAgent-macOS.dmg` is built automatically on GitHub Actions (`macos-latest`) or locally on a Mac with `bash installer/build_macos.sh`:
+
+1. Open `AnkiAgent-macOS.dmg` and drag **Anki Agent.app** into **Applications**.
+2. Launch it once. If macOS Gatekeeper warns about an unidentified developer, allow it in **System Settings → Privacy & Security → Open Anyway** (or run `xattr -cr "/Applications/Anki Agent.app"`).
+3. On first launch, the app asks once whether to enable autostart at login (`LaunchAgent`). You can also toggle it anytime:
+   ```bash
+   "/Applications/Anki Agent.app/Contents/MacOS/Anki Agent" --enable-autostart
+   "/Applications/Anki Agent.app/Contents/MacOS/Anki Agent" --disable-autostart
+   ```
+
+---
+
+## 🤖 Automatic Builds (GitHub Actions)
+
+The workflow in [`.github/workflows/build.yml`](.github/workflows/build.yml) runs on every push/PR to `main`/`master`, on manual trigger (`workflow_dispatch`), and on version tags (`v*`):
+
+- Runs `ruff` and unit tests on both `windows-latest` and `macos-latest`.
+- Builds and uploads **`AnkiAgentSetup.exe`** and **`AnkiAgent-macOS.dmg`** as workflow artifacts.
+- When you push a tag like `git tag v0.1.0 && git push origin v0.1.0`, it automatically creates a GitHub Release with both installers attached.
 
 ---
 
@@ -114,7 +138,7 @@ uv run anki_parser
 
 ### Environment Configuration (`.env`)
 
-You can override defaults with a `.env` file placed next to `AnkiClipboardAgent.exe`, in `%LOCALAPPDATA%\AnkiParser\.env`, or in `src\anki_parser\core\.env`:
+You can override defaults with a `.env` file placed next to the executable, in `%LOCALAPPDATA%\AnkiParser\.env` (Windows), `~/Library/Application Support/AnkiParser/.env` (macOS), or in `src\anki_parser\core\.env`:
 
 ```env
 ANKI_CONNECT_URL=http://127.0.0.1:8765

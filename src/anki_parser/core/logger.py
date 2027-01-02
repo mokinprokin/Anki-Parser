@@ -1,14 +1,14 @@
 import logging
-import os
 import sys
 from logging.handlers import RotatingFileHandler
-from pathlib import Path
+
+from .paths import get_log_dir
 
 
 def _build_file_handler(formatter: logging.Formatter) -> logging.Handler | None:
-    """Create a best-effort rotating file handler so pythonw.exe crashes are diagnosable."""
+    """Create a best-effort rotating file handler so background crashes are diagnosable."""
     try:
-        base_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "AnkiParser"
+        base_dir = get_log_dir()
         base_dir.mkdir(parents=True, exist_ok=True)
         handler = RotatingFileHandler(
             base_dir / "worker.log",

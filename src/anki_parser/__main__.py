@@ -3,6 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from anki_parser.core.autostart import enable_macos_autostart
 from anki_parser.core.logger import logger
 from anki_parser.core.toast import notifier
 
@@ -49,6 +50,23 @@ def spawn_silent_worker(vbs_path: Path) -> None:
 
 def main() -> None:
     src_dir = Path(__file__).resolve().parent.parent
+
+    if sys.platform == "darwin":
+        enable_macos_autostart(
+            program_arguments=[sys.executable, "-m", WORKER_MODULE],
+            working_directory=src_dir,
+            load_now=True,
+        )
+        notifier.notify(
+            "Anki Agent Installed",
+            "Added to macOS Login Items (LaunchAgent) and running in background.",
+        )
+        return
+
+    if sys.platform != "win32":
+        raise RuntimeError(
+            f"Automatic startup installer supports Windows and macOS only (got '{sys.platform}')."
+        )
 
     vbs_path = register_in_startup(src_dir=src_dir)
     spawn_silent_worker(vbs_path=vbs_path)
